@@ -2,6 +2,7 @@
 
 ## 0.2.6 · release
 
+- Signed with the developer's code-signing certificate: Windows shows who made the app and its installer instead of "Unknown publisher".
 - Windows 11's snap layouts show when the pointer rests on the maximise button, if Windows' setting for them is on (vSuite.Core 1.0.46).
 
 ## 0.2.5 · release
