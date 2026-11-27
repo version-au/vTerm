@@ -3,7 +3,7 @@
 Test with a scratch settings folder so your own vTerm is never touched: `set VTERM_DATA_DIR=<scratch folder>` before starting
 `bin\Release\net10.0-windows\vTerm.exe`.
 
-## 0.2.6 - signed with the Certum certificate
+## 0.2.7 - signed with the Certum certificate
 1. Before building: SimplySign Desktop connected (its tray icon > Connect, the code from the phone). `build.cmd` says "Signed: vTerm.exe",
    then Inno Setup signs the setup and its uninstaller. Not connected: a local build says "Building unsigned"; `build.cmd upload` stops.
 2. dist\setup\vTerm-setup.exe and the app: right-click > Properties > Digital Signatures - the Certum certificate, with a timestamp.
