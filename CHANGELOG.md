@@ -1,6 +1,6 @@
 # vTerm changelog
 
-## 0.2.7
+## 0.2.7 · release
 
 - Signed with the developer's code-signing certificate: Windows shows who made the app and its installer instead of "Unknown publisher".
 
