@@ -1,6 +1,6 @@
 # vTerm changelog
 
-## 0.2.8
+## 0.2.8 · release
 
 - Fixed: the "Close this window?" question (and other windows) could come up invisible after the terminal's font was updated or removed while vTerm was running. vTerm now loads its fonts again and carries on.
 
