@@ -104,6 +104,10 @@ Repo: https://github.com/version-au/vTerm (branch `main`, GPL-3.0). This machine
 
 - Windows PowerShell's `Get-Content -Raw` reads UTF-8 files without a BOM as ANSI - it broke the Segoe Fluent glyphs when files were
   copied over from vShell. Use `[IO.File]::ReadAllText(path, [Text.Encoding]::UTF8)`.
+- A font file that goes away or changes while vTerm runs makes WPF throw (FileNotFoundException from `MS.Internal.Text.TextInterface`)
+  whenever it renders or hit tests a window with that text - and one bad row stops **every** window of the process being painted (0.2.8:
+  an invisible "Close this window?"). It shows late: WPF keeps a few fonts open, so it fails only once other text pushed the font out.
+  `TermScreen.FontError` (called from Program's unhandled-exception handler) opens the fonts again from their files and redraws.
 - vShell's notes on the terminal still hold: never Measure tabs in ArrangeOverride (TermTabsPanel); menus are placed at the pointer by
   hand (`OpenAtPointer`).
 - Tests that start vTerm from a shell tool: give it its own output handles (`Start-Process -RedirectStandardOutput <file>`), or the tool

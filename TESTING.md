@@ -3,6 +3,14 @@
 Test with a scratch settings folder so your own vTerm is never touched: `set VTERM_DATA_DIR=<scratch folder>` before starting
 `bin\Release\net10.0-windows\vTerm.exe`.
 
+## 0.2.8 - the terminal's font updated or removed while vTerm runs
+1. Copy a fixed-width font (C:\Windows\Fonts\lucon.ttf) to a scratch folder and start a test copy with `"Font": "file:///C:/<scratch folder>/#Lucida Console"`
+   in its settings.json. Type something, open a second window, then delete the copied font file (or put another font in its place).
+2. Type again, leave the text on the screen and close the window: "Close this window? ..." shows with its text and buttons (it was an
+   empty, see-through box). The terminal carries on in Cascadia Mono, or in the font as it is now if the file was replaced.
+3. vterm.log has one "Unhandled: ... Unable to find the specified file", then "A font's file was removed or replaced while vTerm was
+   running: fonts loaded again". Not hundreds of them.
+
 ## 0.2.7 - signed with the Certum certificate
 1. Before building: SimplySign Desktop connected (its tray icon > Connect, the code from the phone). `build.cmd` says "Signed: vTerm.exe",
    then Inno Setup signs the setup and its uninstaller. Not connected: a local build says "Building unsigned"; `build.cmd upload` stops.

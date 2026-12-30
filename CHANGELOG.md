@@ -1,5 +1,9 @@
 # vTerm changelog
 
+## 0.2.8
+
+- Fixed: the "Close this window?" question (and other windows) could come up invisible after the terminal's font was updated or removed while vTerm was running. vTerm now loads its fonts again and carries on.
+
 ## 0.2.7 · release
 
 - Signed with the developer's code-signing certificate: Windows shows who made the app and its installer instead of "Unknown publisher".

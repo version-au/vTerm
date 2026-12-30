@@ -57,6 +57,7 @@ namespace vTerm
                 Log.Write("Unhandled: " + e.Exception);
                 Log.Flush();
                 e.Handled = true;
+                TermScreen.FontError(e.Exception, app.Dispatcher);
             };
             AppDomain.CurrentDomain.UnhandledException += (s, e) => { Log.Write("Unhandled (" + (e.IsTerminating ? "ending" : "carrying on") + "): " + e.ExceptionObject); Log.Flush(); };
             System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, e) => { Log.Write("Unobserved task error: " + e.Exception); e.SetObserved(); };

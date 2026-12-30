@@ -75,6 +75,7 @@ namespace vTerm.Ui
             SizeChanged += delegate { Fit(); };
             Loaded += delegate { Fit(); };
             IsVisibleChanged += delegate { if (IsVisible) Frame(true); };
+            lock (_live) { _live.RemoveAll(w => !w.TryGetTarget(out _)); _live.Add(new WeakReference<TermScreen>(this)); }
             Fonts("", 13);
         }
 
@@ -149,6 +150,8 @@ namespace vTerm.Ui
                 var ff = new FontFamily(n);
                 GlyphTypeface g;
                 if (!new Typeface(ff, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal).TryGetGlyphTypeface(out g)) continue;
+                g = Usable(g);
+                if (g == null) continue;
                 if (faces.Exists(x => x.Normal.FontUri == g.FontUri)) continue;
                 var f = new Face { Normal = g };
                 f.Bold = Try(ff, FontStyles.Normal, FontWeights.Bold) ?? g;
@@ -156,6 +159,7 @@ namespace vTerm.Ui
                 f.BoldItalic = Try(ff, FontStyles.Italic, FontWeights.Bold) ?? f.Bold;
                 faces.Add(f);
             }
+            if (faces.Count == 0) return;       // nothing can be opened now: what there was stays
             _faces = faces.ToArray();
             _faceOf.Clear();
             GlyphTypeface main = _faces[0].Normal;
@@ -172,7 +176,64 @@ namespace vTerm.Ui
         static GlyphTypeface Try(FontFamily ff, FontStyle st, FontWeight w)
         {
             GlyphTypeface g;
-            return new Typeface(ff, st, w, FontStretches.Normal).TryGetGlyphTypeface(out g) ? g : null;
+            return new Typeface(ff, st, w, FontStretches.Normal).TryGetGlyphTypeface(out g) ? Usable(g) : null;
+        }
+
+        // A font's file can go away or be replaced while vTerm runs (the font updated or removed). WPF keeps its old idea of the font and
+        // then throws while rendering or hit testing any window - and one bad row stops every window of vTerm from being drawn (a question
+        // opened then was an empty, see-through box). So after such an error the fonts are opened again from their files, those that can't
+        // be are left out, and every screen is drawn anew.
+        static readonly List<WeakReference<TermScreen>> _live = new List<WeakReference<TermScreen>>();
+        static bool _reopen, _reloading;
+        static DateTime _reloaded;
+
+        /// <summary>An unhandled error: if it's WPF failing to read a font, load the fonts again a moment later. False = something else.</summary>
+        public static bool FontError(Exception ex, Dispatcher dispatcher)
+        {
+            if (ex.StackTrace == null || !ex.StackTrace.Contains("MS.Internal.Text.TextInterface.")) return false;
+            if (_reloading) return true;
+            _reloading = true;
+            // before the next render; but if that didn't help (some other text's font), at most every 2 seconds
+            double wait = 2000 - (DateTime.UtcNow - _reloaded).TotalMilliseconds;
+            if (wait <= 0) { dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(ReloadFonts)); return true; }
+            var later = new DispatcherTimer(DispatcherPriority.Send, dispatcher) { Interval = TimeSpan.FromMilliseconds(wait) };
+            later.Tick += delegate { later.Stop(); ReloadFonts(); };
+            later.Start();
+            return true;
+        }
+
+        static void ReloadFonts()
+        {
+            _reloading = false;
+            _reloaded = DateTime.UtcNow;
+            _reopen = true;
+            var screens = new List<TermScreen>();
+            lock (_live) foreach (var w in _live) { TermScreen t; if (w.TryGetTarget(out t)) screens.Add(t); }
+            foreach (TermScreen t in screens)
+                try
+                {
+                    t.ClearRows();
+                    t.Fonts(t._fontName, t._fontSize);
+                    t.Frame(true);
+                }
+                catch (Exception ex) { Log.Write("Terminal fonts: " + ex.Message); }
+            if (screens.Count > 0)
+                Log.Write("A font's file was removed or replaced while vTerm was running: fonts loaded again, the terminal's is now " + System.IO.Path.GetFileName(screens[0]._faces[0].Normal.FontUri.LocalPath));
+        }
+
+        /// <summary>The font as it is on the disk now, once one has gone missing (null = it can't be opened); until then, as WPF gave it.</summary>
+        static GlyphTypeface Usable(GlyphTypeface g)
+        {
+            if (!_reopen) return g;
+            try
+            {
+                var fresh = new GlyphTypeface(g.FontUri, g.StyleSimulations);
+                ushort glyph;
+                if (!fresh.CharacterToGlyphMap.TryGetValue('0', out glyph)) glyph = 0;
+                new GlyphRun(fresh, 0, false, 13, 1, new[] { glyph }, new Point(), new[] { 8.0 }, null, null, null, null, null, null).ComputeInkBoundingBox();
+                return fresh;
+            }
+            catch { return null; }
         }
 
         static Brush Freeze(Brush b) { b.Freeze(); return b; }
